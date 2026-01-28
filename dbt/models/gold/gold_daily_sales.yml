@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: gold_daily_sales
+    description: |
+      G01: Daily Sales Report for Marketing Dashboard
+
+      Grain: One row per day (JST timezone)
+      Update Frequency: Daily
+
+      Key Metrics:
+      - GMV (all orders)
+      - Confirmed net sales (only confirmed orders)
+      - Discount usage rate
+      - Refund rate
+      - Average order value
+
+    columns:
+      - name: report_date
+        description: Report date in JST
+        tests:
+          - not_null
+          - unique
+
+      - name: total_order_count
+        description: Total number of orders placed on this date
+        tests:
+          - not_null
+
+      - name: confirmed_order_count
+        description: Number of confirmed orders (SR07 criteria met)
+
+      - name: gmv
+        description: Gross Merchandise Value - total of all orders before refunds
+        tests:
+          - not_null
+
+      - name: confirmed_net_product_sales
+        description: |
+          Net product sales from confirmed orders only.
+          Use this for confirmed revenue reporting.
+
+      - name: discount_usage_rate
+        description: Percentage of orders using discount codes
+
+      - name: refund_rate
+        description: Percentage of GMV that was refunded
+
+      - name: avg_order_value
+        description: Average order value (GMV / order count)
+
+      - name: unique_customer_count
+        description: Number of unique customers who placed orders
+
+    tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "confirmed_order_count <= total_order_count"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "confirmed_net_product_sales <= gmv"

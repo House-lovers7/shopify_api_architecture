@@ -1,0 +1,43 @@
+# Shopify API Configuration
+# Copy this file to .env and fill in your values
+
+# ============================================
+# Required: Shopify Store Credentials
+# ============================================
+
+# Your Shopify store domain (e.g., your-store.myshopify.com)
+SHOPIFY_SHOP_DOMAIN=your-store.myshopify.com
+
+# Admin API Access Token (from Settings > Apps > Develop apps)
+SHOPIFY_ACCESS_TOKEN=shpat_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# API Version (default: 2025-07)
+SHOPIFY_API_VERSION=2025-07
+
+# API Secret Key (optional, for webhook verification)
+SHOPIFY_API_SECRET_KEY=
+
+# ============================================
+# Optional: Logging
+# ============================================
+
+# Log level: Debug, Info, Warning, Error
+SHOPIFY_LOG_LEVEL=Warning
+
+# ============================================
+# How to get these values:
+# ============================================
+#
+# 1. Go to Shopify Admin > Settings > Apps and sales channels
+# 2. Click "Develop apps" > "Create an app"
+# 3. Configure Admin API scopes:
+#    - read_orders
+#    - read_products
+#    - read_customers
+#    - read_own_subscription_contracts (for subscriptions)
+# 4. Install the app
+# 5. Copy the Admin API access token
+#
+# For development stores:
+# - Create via https://partners.shopify.com
+# - Stores > Add store > Create development store

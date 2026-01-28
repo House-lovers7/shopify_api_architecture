@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: stg_shopify_line_items
+    description: |
+      Staging model for Shopify Line Items.
+      Extracts and flattens line items from order JSON.
+
+      **API Source**: Shopify GraphQL Admin API - orders.lineItems
+      **Grain**: One row per line item
+
+    columns:
+      - name: shopify_order_id
+        description: Shopify legacy order ID
+        tests:
+          - not_null
+
+      - name: line_item_gid
+        description: Shopify GraphQL ID for line item
+        tests:
+          - not_null
+          - unique
+
+      - name: selling_plan_id
+        description: |
+          Selling plan GID if this is a subscription item.
+          NULL for one-time purchases.
+          Source: lineItems.sellingPlanAllocation.sellingPlan.id
+
+      - name: selling_plan_name
+        description: |
+          Display name of the selling plan.
+          Source: lineItems.sellingPlanAllocation.sellingPlan.name
+
+      - name: selling_plan_interval
+        description: |
+          Billing interval unit (DAY, WEEK, MONTH, YEAR).
+          Source: lineItems.sellingPlanAllocation.sellingPlan.billingPolicy.interval
+
+      - name: selling_plan_interval_count
+        description: |
+          Number of intervals between billings.
+          Example: intervalCount=1 with interval=MONTH means monthly billing.
+          Source: lineItems.sellingPlanAllocation.sellingPlan.billingPolicy.intervalCount
+
+      - name: price_adjustment_position
+        description: |
+          Position in the subscription cycle.
+          - position=1: First purchase (初回)
+          - position>1: Recurring purchase (継続)
+          - NULL: No price adjustment (継続として扱う)
+          Source: lineItems.sellingPlanAllocation.priceAdjustments[].position

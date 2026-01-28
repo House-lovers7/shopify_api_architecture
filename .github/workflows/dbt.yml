@@ -1,0 +1,109 @@
+name: CI - dbt
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'dbt/**'
+      - '.github/workflows/dbt.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'dbt/**'
+
+jobs:
+  dbt-compile:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: dbt
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt
+        run: |
+          pip install dbt-core dbt-bigquery dbt-utils
+
+      - name: Setup dbt profile
+        run: |
+          mkdir -p ~/.dbt
+          cat > ~/.dbt/profiles.yml << 'EOF'
+          shopify_analytics:
+            target: ci
+            outputs:
+              ci:
+                type: bigquery
+                method: oauth
+                project: dummy-project
+                dataset: dummy_dataset
+                location: asia-northeast1
+                threads: 1
+          EOF
+
+      - name: Validate dbt project
+        run: dbt debug --target ci || true
+
+      - name: Compile dbt models
+        run: dbt compile --target ci
+        continue-on-error: true
+
+      - name: Check YAML syntax
+        run: |
+          pip install yamllint
+          yamllint models/ -d "{extends: relaxed, rules: {line-length: {max: 200}}}"
+
+  dbt-docs:
+    runs-on: ubuntu-latest
+    needs: dbt-compile
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    defaults:
+      run:
+        working-directory: dbt
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt
+        run: pip install dbt-core dbt-bigquery
+
+      - name: Setup dbt profile
+        run: |
+          mkdir -p ~/.dbt
+          cat > ~/.dbt/profiles.yml << 'EOF'
+          shopify_analytics:
+            target: ci
+            outputs:
+              ci:
+                type: bigquery
+                method: oauth
+                project: dummy-project
+                dataset: dummy_dataset
+                location: asia-northeast1
+                threads: 1
+          EOF
+
+      - name: Generate dbt docs
+        run: dbt docs generate --target ci
+        continue-on-error: true
+
+      - name: Upload docs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-docs
+          path: dbt/target/
+          if-no-files-found: ignore

@@ -1,0 +1,38 @@
+# Copy this file to ~/.dbt/profiles.yml and fill in your values
+
+shopify_medallion:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: TRANSFORMER
+      database: SHOPIFY_DWH
+      warehouse: COMPUTE_WH
+      schema: dev
+      threads: 4
+      client_session_keep_alive: False
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: TRANSFORMER
+      database: SHOPIFY_DWH
+      warehouse: COMPUTE_WH
+      schema: prod
+      threads: 8
+      client_session_keep_alive: False
+
+    # BigQuery target for GA4 integration
+    bigquery:
+      type: bigquery
+      method: service-account
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: shopify_gold
+      threads: 4
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS') }}"
+      location: asia-northeast1

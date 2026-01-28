@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: stg_shopify_orders
+    description: |
+      Staging model for Shopify Orders.
+      Extracts and flattens JSON from Bronze layer.
+      Grain: One row per order (deduplicated by shopify_order_id, latest _loaded_at wins)
+
+    columns:
+      - name: shopify_order_id
+        description: Shopify legacy order ID (numeric)
+        tests:
+          - not_null
+          - unique
+
+      - name: shopify_order_gid
+        description: Shopify GraphQL ID (gid://shopify/Order/xxx)
+        tests:
+          - not_null
+
+      - name: order_name
+        description: Order name displayed to merchant (e.g., #1001)
+
+      - name: created_at_utc
+        description: Order creation timestamp (UTC)
+        tests:
+          - not_null
+
+      - name: created_at_jst
+        description: Order creation timestamp (JST)
+
+      - name: display_financial_status
+        description: |
+          Financial status of the order.
+          Values: AUTHORIZED, EXPIRED, PAID, PARTIALLY_PAID, PARTIALLY_REFUNDED, PENDING, REFUNDED, VOIDED
+
+      - name: display_fulfillment_status
+        description: |
+          Fulfillment status of the order.
+          Values: FULFILLED, IN_PROGRESS, ON_HOLD, OPEN, PARTIALLY_FULFILLED, PENDING_FULFILLMENT, RESTOCKED, SCHEDULED, UNFULFILLED
+
+      - name: cancelled_at_utc
+        description: Cancellation timestamp (null if not cancelled)
+
+      - name: cancel_reason
+        description: Reason for cancellation (CUSTOMER, DECLINED, FRAUD, INVENTORY, OTHER, STAFF)
+
+      - name: total_price
+        description: Total price at order time (GMV)
+
+      - name: current_total_price
+        description: Current total after refunds/edits (for net sales calculation)
+        tests:
+          - not_null
+
+      - name: current_subtotal_price
+        description: Current subtotal (products only) after refunds
+
+      - name: current_total_discounts
+        description: Current total discounts applied
+
+      - name: current_total_tax
+        description: Current total tax
+
+      - name: current_shipping_price
+        description: Current shipping price after refunds
+
+      - name: discount_code
+        description: Primary discount code used
+
+      - name: customer_gid
+        description: Customer GraphQL ID
+
+      - name: customer_email
+        description: Customer email address
+
+      - name: email_marketing_state
+        description: Email marketing consent state (SUBSCRIBED, UNSUBSCRIBED, etc.)

@@ -1,0 +1,98 @@
+version: 2
+
+models:
+  - name: silver_revenue_policies
+    description: |
+      Silver Reference Table: Revenue Policies
+
+      Policy definitions for revenue calculation governance.
+
+      **Policy Types**:
+      - official: 公式売上（評価・経営報告用、期中変更禁止）
+      - ops: 施策売上（施策効果判定用、複数定義可）
+
+      **Grain**: One row per policy
+
+    columns:
+      - name: policy_id
+        description: Unique policy identifier
+        tests:
+          - not_null
+          - unique
+
+      - name: policy_name
+        description: Human-readable policy name
+
+      - name: policy_type
+        description: |
+          Policy type classification.
+          Values: official, ops
+        tests:
+          - accepted_values:
+              values: ['official', 'ops']
+
+      - name: version
+        description: Policy version number
+
+      - name: policy_version_label
+        description: Combined name and version (e.g., "公式売上@v1")
+
+      - name: effective_from
+        description: Start date of policy effectiveness
+
+      - name: effective_to
+        description: End date of policy effectiveness (NULL if currently active)
+
+      - name: cancel_handling
+        description: |
+          How cancelled orders are handled.
+          Values: exclude, include
+        tests:
+          - accepted_values:
+              values: ['exclude', 'include']
+
+      - name: tax_handling
+        description: |
+          How tax is handled in revenue calculation.
+          Values: include, exclude
+        tests:
+          - accepted_values:
+              values: ['include', 'exclude']
+
+      - name: shipping_handling
+        description: |
+          How shipping is handled in revenue calculation.
+          Values: include, exclude
+        tests:
+          - accepted_values:
+              values: ['include', 'exclude']
+
+      - name: discount_handling
+        description: |
+          How discounts are handled.
+          Values: deduct, separate
+        tests:
+          - accepted_values:
+              values: ['deduct', 'separate']
+
+      - name: date_basis
+        description: |
+          Date basis for revenue recognition.
+          Values: order_date, ship_date
+        tests:
+          - accepted_values:
+              values: ['order_date', 'ship_date']
+
+      - name: refund_handling
+        description: |
+          How refunds are handled.
+          Values: exclude, include
+        tests:
+          - accepted_values:
+              values: ['exclude', 'include']
+
+      - name: is_active
+        description: Whether this policy is currently active
+
+      - name: dw_updated_at
+        description: Data warehouse update timestamp

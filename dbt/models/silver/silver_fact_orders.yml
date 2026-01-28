@@ -1,0 +1,158 @@
+version: 2
+
+models:
+  - name: silver_fact_orders
+    description: |
+      Silver layer fact table for Shopify Orders.
+      Grain: One row per order.
+
+      Business Rules Applied:
+      - SR01: Gross and net sales calculation
+      - SR04: Cancellation identification
+      - SR07: Confirmation status determination
+
+    columns:
+      - name: order_key
+        description: Surrogate key (generated from shopify_order_id)
+        tests:
+          - not_null
+          - unique
+
+      - name: shopify_order_id
+        description: Shopify legacy order ID (business key)
+        tests:
+          - not_null
+          - unique
+
+      - name: gross_sales_amount
+        description: Total order amount at time of order (GMV)
+        tests:
+          - not_null
+
+      - name: net_product_sales
+        description: |
+          Net product sales = currentTotalPrice - shipping
+          After refunds, excluding shipping revenue
+        tests:
+          - not_null
+
+      - name: net_total_sales
+        description: |
+          Net total sales = currentTotalPrice
+          After refunds, including shipping revenue
+
+      - name: refunded_amount
+        description: Total amount refunded (gross - current)
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: is_cancelled
+        description: SR04 - TRUE if order was cancelled
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+
+      - name: is_confirmed
+        description: |
+          SR07 - TRUE if order is "confirmed" based on:
+          - Not cancelled
+          - Payment received (PAID, PARTIALLY_REFUNDED, REFUNDED)
+          - Fulfillment started
+          - Created more than 7 days ago
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+
+      - name: is_marketing_excluded
+        description: SR09 - TRUE if customer should be excluded from marketing
+        tests:
+          - not_null
+
+      # ============================================
+      # Subscription Summary (SR06)
+      # ============================================
+      - name: has_subscription_items
+        description: |
+          TRUE if order contains at least one subscription line item.
+          Aggregated from int_line_items_enriched.
+        tests:
+          - not_null
+
+      - name: subscription_line_count
+        description: Number of subscription line items in the order
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+
+      - name: subscription_first_count
+        description: Number of subscription first purchase line items
+        tests:
+          - not_null
+
+      - name: subscription_recurring_count
+        description: Number of subscription recurring line items
+        tests:
+          - not_null
+
+      - name: one_time_count
+        description: Number of one-time purchase line items
+        tests:
+          - not_null
+
+      - name: subscription_first_sales
+        description: Total sales from subscription first purchases
+        tests:
+          - not_null
+
+      - name: subscription_recurring_sales
+        description: Total sales from subscription recurring purchases
+        tests:
+          - not_null
+
+      - name: one_time_sales
+        description: Total sales from one-time purchases
+        tests:
+          - not_null
+
+      - name: order_subscription_type
+        description: |
+          Classification of order type based on line item composition:
+          - 'one_time_only': Only one-time purchases
+          - 'subscription_first_only': Only subscription first purchases
+          - 'subscription_recurring_only': Only subscription recurring purchases
+          - 'mixed': Combination of subscription and one-time
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['one_time_only', 'subscription_first_only', 'subscription_recurring_only', 'mixed']
+
+      - name: order_date_jst
+        description: Order date in JST (for daily reporting)
+        tests:
+          - not_null
+
+      - name: display_financial_status
+        description: Shopify financial status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['AUTHORIZED', 'EXPIRED', 'PAID', 'PARTIALLY_PAID', 'PARTIALLY_REFUNDED', 'PENDING', 'REFUNDED', 'VOIDED']
+
+    tests:
+      # Data quality tests
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "net_total_sales <= gross_sales_amount"
+          config:
+            severity: warn
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "refunded_amount >= 0"

@@ -1,0 +1,226 @@
+version: 2
+
+unit_tests:
+  # ============================================
+  # TC001: 通常購入の判定テスト
+  # ============================================
+  - name: test_one_time_purchase_classification
+    description: |
+      通常購入（sellingPlanAllocation = null）の場合、
+      purchase_type = 'one_time' となることを検証
+    model: int_line_items_enriched
+    given:
+      - input: ref('stg_shopify_line_items')
+        rows:
+          - line_item_gid: "gid://shopify/LineItem/10011"
+            shopify_order_id: "1001"
+            shopify_order_gid: "gid://shopify/Order/1001"
+            order_name: "#1001"
+            title: "通常商品A"
+            sku: "SKU-NORMAL-001"
+            quantity: 2
+            original_total: 5000.00
+            discounted_total: 5000.00
+            selling_plan_id: null
+            selling_plan_name: null
+            selling_plan_interval: null
+            selling_plan_interval_count: null
+            selling_plan_min_cycles: null
+            selling_plan_max_cycles: null
+            checkout_charge_amount: null
+            checkout_charge_currency: null
+            price_adjustment_position: null
+            _loaded_at: "2026-01-15T11:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1001"
+            created_at_jst: "2026-01-15T19:30:00+09:00"
+            order_date_jst: "2026-01-15"
+            is_cancelled: false
+    expect:
+      rows:
+        - line_item_gid: "gid://shopify/LineItem/10011"
+          is_subscription: false
+          purchase_type: "one_time"
+          is_subscription_start: false
+
+  # ============================================
+  # TC002: 定期購入 初回の判定テスト
+  # ============================================
+  - name: test_subscription_first_classification
+    description: |
+      定期購入で price_adjustment_position = 1 の場合、
+      purchase_type = 'subscription_first' となることを検証
+    model: int_line_items_enriched
+    given:
+      - input: ref('stg_shopify_line_items')
+        rows:
+          - line_item_gid: "gid://shopify/LineItem/10021"
+            shopify_order_id: "1002"
+            shopify_order_gid: "gid://shopify/Order/1002"
+            order_name: "#1002"
+            title: "定期便サプリメントB"
+            sku: "SKU-SUB-001"
+            quantity: 1
+            original_total: 5000.00
+            discounted_total: 4000.00
+            selling_plan_id: "gid://shopify/SellingPlan/50001"
+            selling_plan_name: "毎月お届けコース"
+            selling_plan_interval: "MONTH"
+            selling_plan_interval_count: 1
+            selling_plan_min_cycles: 3
+            selling_plan_max_cycles: null
+            checkout_charge_amount: 4000.00
+            checkout_charge_currency: "JPY"
+            price_adjustment_position: 1
+            _loaded_at: "2026-01-16T15:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1002"
+            created_at_jst: "2026-01-16T23:00:00+09:00"
+            order_date_jst: "2026-01-16"
+            is_cancelled: false
+    expect:
+      rows:
+        - line_item_gid: "gid://shopify/LineItem/10021"
+          is_subscription: true
+          purchase_type: "subscription_first"
+          is_subscription_start: true
+          selling_plan_interval: "MONTH"
+          selling_plan_interval_count: 1
+          billing_frequency: "1 MONTH"
+
+  # ============================================
+  # TC003: 定期購入 継続（position=2）の判定テスト
+  # ============================================
+  - name: test_subscription_recurring_position_2
+    description: |
+      定期購入で price_adjustment_position = 2 の場合、
+      purchase_type = 'subscription_recurring' となることを検証
+    model: int_line_items_enriched
+    given:
+      - input: ref('stg_shopify_line_items')
+        rows:
+          - line_item_gid: "gid://shopify/LineItem/10031"
+            shopify_order_id: "1003"
+            shopify_order_gid: "gid://shopify/Order/1003"
+            order_name: "#1003"
+            title: "定期便サプリメントB"
+            sku: "SKU-SUB-001"
+            quantity: 1
+            original_total: 5000.00
+            discounted_total: 4500.00
+            selling_plan_id: "gid://shopify/SellingPlan/50001"
+            selling_plan_name: "毎月お届けコース"
+            selling_plan_interval: "MONTH"
+            selling_plan_interval_count: 1
+            selling_plan_min_cycles: 3
+            selling_plan_max_cycles: null
+            checkout_charge_amount: 4500.00
+            checkout_charge_currency: "JPY"
+            price_adjustment_position: 2
+            _loaded_at: "2026-02-16T15:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1003"
+            created_at_jst: "2026-02-16T23:00:00+09:00"
+            order_date_jst: "2026-02-16"
+            is_cancelled: false
+    expect:
+      rows:
+        - line_item_gid: "gid://shopify/LineItem/10031"
+          is_subscription: true
+          purchase_type: "subscription_recurring"
+          is_subscription_start: false
+
+  # ============================================
+  # TC004: 定期購入 継続（priceAdjustments空）の判定テスト
+  # ============================================
+  - name: test_subscription_recurring_empty_adjustments
+    description: |
+      定期購入で priceAdjustments が空配列（position = null）の場合、
+      purchase_type = 'subscription_recurring' となることを検証
+    model: int_line_items_enriched
+    given:
+      - input: ref('stg_shopify_line_items')
+        rows:
+          - line_item_gid: "gid://shopify/LineItem/10041"
+            shopify_order_id: "1004"
+            shopify_order_gid: "gid://shopify/Order/1004"
+            order_name: "#1004"
+            title: "定期便サプリメントB"
+            sku: "SKU-SUB-001"
+            quantity: 1
+            original_total: 5000.00
+            discounted_total: 5000.00
+            selling_plan_id: "gid://shopify/SellingPlan/50001"
+            selling_plan_name: "毎月お届けコース"
+            selling_plan_interval: "MONTH"
+            selling_plan_interval_count: 1
+            selling_plan_min_cycles: 3
+            selling_plan_max_cycles: null
+            checkout_charge_amount: 5000.00
+            checkout_charge_currency: "JPY"
+            price_adjustment_position: null  # 空配列の場合
+            _loaded_at: "2026-03-16T15:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1004"
+            created_at_jst: "2026-03-16T23:00:00+09:00"
+            order_date_jst: "2026-03-16"
+            is_cancelled: false
+    expect:
+      rows:
+        - line_item_gid: "gid://shopify/LineItem/10041"
+          is_subscription: true
+          purchase_type: "subscription_recurring"
+          is_subscription_start: false
+
+  # ============================================
+  # TC005: 複数priceAdjustmentsがある場合のMIN取得テスト
+  # ============================================
+  - name: test_multiple_price_adjustments_min_position
+    description: |
+      複数のpriceAdjustmentsがある場合、
+      最小のposition値（MIN）を取得して判定することを検証
+    model: int_line_items_enriched
+    given:
+      - input: ref('stg_shopify_line_items')
+        rows:
+          - line_item_gid: "gid://shopify/LineItem/10071"
+            shopify_order_id: "1007"
+            shopify_order_gid: "gid://shopify/Order/1007"
+            order_name: "#1007"
+            title: "定期便サプリメントF（複数調整あり）"
+            sku: "SKU-SUB-004"
+            quantity: 1
+            original_total: 5000.00
+            discounted_total: 4000.00
+            selling_plan_id: "gid://shopify/SellingPlan/50004"
+            selling_plan_name: "特別定期コース"
+            selling_plan_interval: "MONTH"
+            selling_plan_interval_count: 1
+            selling_plan_min_cycles: 6
+            selling_plan_max_cycles: 12
+            checkout_charge_amount: 4000.00
+            checkout_charge_currency: "JPY"
+            price_adjustment_position: 1  # MIN(1, 2) = 1
+            _loaded_at: "2026-01-25T11:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1007"
+            created_at_jst: "2026-01-25T19:00:00+09:00"
+            order_date_jst: "2026-01-25"
+            is_cancelled: false
+    expect:
+      rows:
+        - line_item_gid: "gid://shopify/LineItem/10071"
+          is_subscription: true
+          purchase_type: "subscription_first"
+          is_subscription_start: true
+          price_adjustment_position: 1

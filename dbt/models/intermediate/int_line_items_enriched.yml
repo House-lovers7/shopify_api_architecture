@@ -1,0 +1,85 @@
+version: 2
+
+models:
+  - name: int_line_items_enriched
+    description: |
+      Intermediate model: Line Items with subscription classification.
+
+      **Business Rules Applied**:
+      - SR06: Subscription first/recurring detection
+
+      **Calculation Logic**:
+      Purchase Type is determined by:
+      1. selling_plan_id IS NULL → 'one_time' (通常購入)
+      2. selling_plan_id IS NOT NULL AND position=1 → 'subscription_first' (定期初回)
+      3. selling_plan_id IS NOT NULL AND (position>1 OR NULL) → 'subscription_recurring' (定期継続)
+
+    columns:
+      - name: line_item_gid
+        description: Shopify GraphQL ID for line item
+        tests:
+          - not_null
+          - unique
+
+      - name: is_subscription
+        description: |
+          True if this line item is a subscription purchase.
+          Calculation: selling_plan_id IS NOT NULL
+
+      - name: purchase_type
+        description: |
+          Classification of purchase type:
+          - 'one_time': Regular one-time purchase
+          - 'subscription_first': First subscription order
+          - 'subscription_recurring': Recurring subscription order
+        tests:
+          - accepted_values:
+              values: ['one_time', 'subscription_first', 'subscription_recurring']
+
+      - name: is_subscription_start
+        description: |
+          True if this is the first order of a subscription.
+          Used for cohort analysis and LTV calculation.
+          Calculation: is_subscription AND price_adjustment_position = 1
+
+      - name: billing_frequency
+        description: |
+          Human-readable billing frequency.
+          Format: "{intervalCount} {interval}"
+          Example: "1 MONTH", "2 WEEK"
+
+      - name: net_line_sales
+        description: |
+          Net sales amount for this line item (after discounts).
+          Used for aggregation in silver_fact_orders.
+          Calculation: discounted_total
+
+      - name: selling_plan_id
+        description: Shopify Selling Plan ID (null for one-time purchases)
+
+      - name: selling_plan_name
+        description: Name of the selling plan (e.g., "毎月お届けコース")
+
+      - name: selling_plan_interval
+        description: Billing interval unit (DAY, WEEK, MONTH, YEAR)
+
+      - name: selling_plan_interval_count
+        description: Number of intervals between billings
+
+      - name: price_adjustment_position
+        description: |
+          Position in the price adjustment sequence.
+          - 1 = First subscription order
+          - 2+ = Recurring subscription order
+          - NULL = No price adjustment or one-time purchase
+
+      - name: shopify_order_id
+        description: Shopify Order ID (legacy numeric ID)
+        tests:
+          - not_null
+
+      - name: original_total
+        description: Original total before discounts
+
+      - name: discounted_total
+        description: Total after discounts applied

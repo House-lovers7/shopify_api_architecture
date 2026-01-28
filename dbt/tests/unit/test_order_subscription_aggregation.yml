@@ -1,0 +1,298 @@
+version: 2
+
+unit_tests:
+  # ============================================
+  # 注文レベルの定期購入集計テスト
+  # ============================================
+
+  - name: test_order_one_time_only
+    description: |
+      通常購入のみの注文の場合、
+      order_subscription_type = 'one_time_only' となることを検証
+    model: silver_fact_orders
+    given:
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1001"
+            shopify_order_gid: "gid://shopify/Order/1001"
+            order_name: "#1001"
+            created_at_utc: "2026-01-15T10:30:00Z"
+            created_at_jst: "2026-01-15T19:30:00+09:00"
+            updated_at_utc: "2026-01-15T10:30:00Z"
+            cancelled_at_utc: null
+            order_date_jst: "2026-01-15"
+            order_month_jst: "2026-01-01"
+            order_week_jst: "2026-01-13"
+            order_hour_jst: 19
+            order_day_of_week: 4
+            display_financial_status: "PAID"
+            display_fulfillment_status: "FULFILLED"
+            cancel_reason: null
+            is_cancelled: false
+            is_confirmed: true
+            gross_sales_amount: 5500.00
+            current_total_price: 5500.00
+            current_subtotal_price: 5000.00
+            discount_amount: 0.00
+            tax_amount: 500.00
+            shipping_amount: 0.00
+            net_product_sales: 5500.00
+            net_total_sales: 5500.00
+            discount_code: null
+            discount_code_count: 0
+            customer_gid: "gid://shopify/Customer/1"
+            customer_email: "test1@example.com"
+            is_marketing_excluded: false
+            _loaded_at: "2026-01-15T11:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_line_items_enriched')
+        rows:
+          - shopify_order_id: "1001"
+            is_subscription: false
+            purchase_type: "one_time"
+            net_line_sales: 5000.00
+    expect:
+      rows:
+        - shopify_order_id: "1001"
+          has_subscription_items: false
+          subscription_line_count: 0
+          one_time_count: 1
+          order_subscription_type: "one_time_only"
+
+  - name: test_order_subscription_first_only
+    description: |
+      定期初回のみの注文の場合、
+      order_subscription_type = 'subscription_first_only' となることを検証
+    model: silver_fact_orders
+    given:
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1002"
+            shopify_order_gid: "gid://shopify/Order/1002"
+            order_name: "#1002"
+            created_at_utc: "2026-01-16T14:00:00Z"
+            created_at_jst: "2026-01-16T23:00:00+09:00"
+            updated_at_utc: "2026-01-16T14:00:00Z"
+            cancelled_at_utc: null
+            order_date_jst: "2026-01-16"
+            order_month_jst: "2026-01-01"
+            order_week_jst: "2026-01-13"
+            order_hour_jst: 23
+            order_day_of_week: 5
+            display_financial_status: "PAID"
+            display_fulfillment_status: "FULFILLED"
+            cancel_reason: null
+            is_cancelled: false
+            is_confirmed: true
+            gross_sales_amount: 4400.00
+            current_total_price: 4400.00
+            current_subtotal_price: 4000.00
+            discount_amount: 1000.00
+            tax_amount: 400.00
+            shipping_amount: 0.00
+            net_product_sales: 4400.00
+            net_total_sales: 4400.00
+            discount_code: "FIRST20"
+            discount_code_count: 1
+            customer_gid: "gid://shopify/Customer/2"
+            customer_email: "test2@example.com"
+            is_marketing_excluded: false
+            _loaded_at: "2026-01-16T15:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_line_items_enriched')
+        rows:
+          - shopify_order_id: "1002"
+            is_subscription: true
+            purchase_type: "subscription_first"
+            net_line_sales: 4000.00
+    expect:
+      rows:
+        - shopify_order_id: "1002"
+          has_subscription_items: true
+          subscription_line_count: 1
+          subscription_first_count: 1
+          subscription_recurring_count: 0
+          one_time_count: 0
+          subscription_first_sales: 4000.00
+          order_subscription_type: "subscription_first_only"
+
+  - name: test_order_subscription_recurring_only
+    description: |
+      定期継続のみの注文の場合、
+      order_subscription_type = 'subscription_recurring_only' となることを検証
+    model: silver_fact_orders
+    given:
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1003"
+            shopify_order_gid: "gid://shopify/Order/1003"
+            order_name: "#1003"
+            created_at_utc: "2026-02-16T14:00:00Z"
+            created_at_jst: "2026-02-16T23:00:00+09:00"
+            updated_at_utc: "2026-02-16T14:00:00Z"
+            cancelled_at_utc: null
+            order_date_jst: "2026-02-16"
+            order_month_jst: "2026-02-01"
+            order_week_jst: "2026-02-10"
+            order_hour_jst: 23
+            order_day_of_week: 1
+            display_financial_status: "PAID"
+            display_fulfillment_status: "FULFILLED"
+            cancel_reason: null
+            is_cancelled: false
+            is_confirmed: true
+            gross_sales_amount: 4950.00
+            current_total_price: 4950.00
+            current_subtotal_price: 4500.00
+            discount_amount: 500.00
+            tax_amount: 450.00
+            shipping_amount: 0.00
+            net_product_sales: 4950.00
+            net_total_sales: 4950.00
+            discount_code: null
+            discount_code_count: 0
+            customer_gid: "gid://shopify/Customer/2"
+            customer_email: "test2@example.com"
+            is_marketing_excluded: false
+            _loaded_at: "2026-02-16T15:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_line_items_enriched')
+        rows:
+          - shopify_order_id: "1003"
+            is_subscription: true
+            purchase_type: "subscription_recurring"
+            net_line_sales: 4500.00
+    expect:
+      rows:
+        - shopify_order_id: "1003"
+          has_subscription_items: true
+          subscription_line_count: 1
+          subscription_first_count: 0
+          subscription_recurring_count: 1
+          one_time_count: 0
+          subscription_recurring_sales: 4500.00
+          order_subscription_type: "subscription_recurring_only"
+
+  - name: test_order_mixed_one_time_and_subscription
+    description: |
+      通常商品と定期初回商品が混在する注文の場合、
+      order_subscription_type = 'mixed' となることを検証
+    model: silver_fact_orders
+    given:
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1005"
+            shopify_order_gid: "gid://shopify/Order/1005"
+            order_name: "#1005"
+            created_at_utc: "2026-01-20T09:00:00Z"
+            created_at_jst: "2026-01-20T18:00:00+09:00"
+            updated_at_utc: "2026-01-20T09:00:00Z"
+            cancelled_at_utc: null
+            order_date_jst: "2026-01-20"
+            order_month_jst: "2026-01-01"
+            order_week_jst: "2026-01-20"
+            order_hour_jst: 18
+            order_day_of_week: 2
+            display_financial_status: "PAID"
+            display_fulfillment_status: "FULFILLED"
+            cancel_reason: null
+            is_cancelled: false
+            is_confirmed: true
+            gross_sales_amount: 8800.00
+            current_total_price: 8800.00
+            current_subtotal_price: 8000.00
+            discount_amount: 1000.00
+            tax_amount: 800.00
+            shipping_amount: 0.00
+            net_product_sales: 8800.00
+            net_total_sales: 8800.00
+            discount_code: null
+            discount_code_count: 0
+            customer_gid: "gid://shopify/Customer/3"
+            customer_email: "test3@example.com"
+            is_marketing_excluded: false
+            _loaded_at: "2026-01-20T10:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_line_items_enriched')
+        rows:
+          - shopify_order_id: "1005"
+            is_subscription: false
+            purchase_type: "one_time"
+            net_line_sales: 4000.00
+          - shopify_order_id: "1005"
+            is_subscription: true
+            purchase_type: "subscription_first"
+            net_line_sales: 4000.00
+    expect:
+      rows:
+        - shopify_order_id: "1005"
+          has_subscription_items: true
+          subscription_line_count: 1
+          subscription_first_count: 1
+          subscription_recurring_count: 0
+          one_time_count: 1
+          subscription_first_sales: 4000.00
+          one_time_sales: 4000.00
+          order_subscription_type: "mixed"
+
+  - name: test_order_mixed_subscription_first_and_recurring
+    description: |
+      定期初回と定期継続が混在する注文の場合、
+      order_subscription_type = 'mixed' となることを検証
+    model: silver_fact_orders
+    given:
+      - input: ref('int_orders_enriched')
+        rows:
+          - shopify_order_id: "1006"
+            shopify_order_gid: "gid://shopify/Order/1006"
+            order_name: "#1006"
+            created_at_utc: "2026-02-20T09:00:00Z"
+            created_at_jst: "2026-02-20T18:00:00+09:00"
+            updated_at_utc: "2026-02-20T09:00:00Z"
+            cancelled_at_utc: null
+            order_date_jst: "2026-02-20"
+            order_month_jst: "2026-02-01"
+            order_week_jst: "2026-02-17"
+            order_hour_jst: 18
+            order_day_of_week: 5
+            display_financial_status: "PAID"
+            display_fulfillment_status: "FULFILLED"
+            cancel_reason: null
+            is_cancelled: false
+            is_confirmed: true
+            gross_sales_amount: 9900.00
+            current_total_price: 9900.00
+            current_subtotal_price: 9000.00
+            discount_amount: 1500.00
+            tax_amount: 900.00
+            shipping_amount: 0.00
+            net_product_sales: 9900.00
+            net_total_sales: 9900.00
+            discount_code: null
+            discount_code_count: 0
+            customer_gid: "gid://shopify/Customer/4"
+            customer_email: "test4@example.com"
+            is_marketing_excluded: false
+            _loaded_at: "2026-02-20T10:00:00Z"
+            _source: "bulk_operation"
+      - input: ref('int_line_items_enriched')
+        rows:
+          - shopify_order_id: "1006"
+            is_subscription: true
+            purchase_type: "subscription_first"
+            net_line_sales: 4000.00
+          - shopify_order_id: "1006"
+            is_subscription: true
+            purchase_type: "subscription_recurring"
+            net_line_sales: 5000.00
+    expect:
+      rows:
+        - shopify_order_id: "1006"
+          has_subscription_items: true
+          subscription_line_count: 2
+          subscription_first_count: 1
+          subscription_recurring_count: 1
+          one_time_count: 0
+          subscription_first_sales: 4000.00
+          subscription_recurring_sales: 5000.00
+          order_subscription_type: "mixed"

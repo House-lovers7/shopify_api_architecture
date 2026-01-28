@@ -1,0 +1,58 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Bronze layer - raw Shopify data
+    database: "{{ var('bronze_database') }}"
+    schema: "{{ var('bronze_schema') }}"
+
+    tables:
+      - name: bronze_shopify_orders
+        description: Raw Shopify orders from API/Webhook
+        columns:
+          - name: shopify_order_id
+            description: Shopify legacy order ID
+          - name: shopify_order_gid
+            description: Shopify GraphQL ID
+          - name: order_name
+            description: Order display name
+          - name: raw_json
+            description: Full API response as VARIANT/JSON
+          - name: _loaded_at
+            description: Timestamp when record was loaded
+          - name: _source
+            description: Data source (bulk_operation, webhook, api)
+
+      - name: bronze_shopify_refunds
+        description: Raw Shopify refunds from API/Webhook
+        columns:
+          - name: shopify_refund_id
+          - name: shopify_order_id
+          - name: raw_json
+          - name: _loaded_at
+          - name: _source
+
+      - name: bronze_shopify_products
+        description: Raw Shopify products from API
+        columns:
+          - name: shopify_product_id
+          - name: raw_json
+          - name: _loaded_at
+          - name: _source
+
+      - name: bronze_shopify_customers
+        description: Raw Shopify customers from API/Webhook
+        columns:
+          - name: shopify_customer_id
+          - name: raw_json
+          - name: _loaded_at
+          - name: _source
+
+      - name: bronze_shopify_transactions
+        description: Raw Shopify transactions from API
+        columns:
+          - name: shopify_transaction_id
+          - name: shopify_order_id
+          - name: raw_json
+          - name: _loaded_at
+          - name: _source

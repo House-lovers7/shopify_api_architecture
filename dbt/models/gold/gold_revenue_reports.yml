@@ -1,0 +1,113 @@
+version: 2
+
+models:
+  - name: gold_daily_sales_official
+    description: |
+      Gold Report: Official Daily Sales
+
+      公式売上レポート（評価・経営報告用）
+
+      **Policy**: official_v1
+      **Rules**:
+      - 期中変更禁止
+      - キャンセル除外、税込、送料除外、割引控除、返品除外
+
+      **Usage**:
+      - 経営会議資料
+      - 評価指標
+      - 外部報告
+
+      **Grain**: One row per day (JST)
+
+    columns:
+      - name: report_date
+        description: Report date (JST)
+        tests:
+          - not_null
+          - unique
+
+      - name: policy_version
+        description: Policy version label (e.g., "公式売上@v1")
+
+      - name: order_count
+        description: Total number of orders
+
+      - name: confirmed_order_count
+        description: Number of confirmed orders
+
+      - name: revenue_official
+        description: Official revenue amount
+
+      - name: total_product_sales_tax_incl
+        description: Total product sales including tax
+
+      - name: total_discount
+        description: Total discount amount
+
+      - name: total_refund
+        description: Total refund amount
+
+  - name: gold_daily_sales_ops
+    description: |
+      Gold Report: Ops Daily Sales
+
+      施策売上レポート（施策効果判定用）
+
+      **Policy**: ops_v1 (or other ops policies)
+      **Rules**:
+      - 複数定義可
+      - 施策ごとにカスタマイズ可能
+
+      **Usage**:
+      - 施策効果測定
+      - A/Bテスト分析
+      - マーケティング評価
+
+      **Grain**: One row per day (JST)
+
+    columns:
+      - name: report_date
+        description: Report date (JST)
+        tests:
+          - not_null
+
+      - name: policy_version
+        description: Policy version label
+
+      - name: order_count
+        description: Total number of orders
+
+      - name: revenue_ops
+        description: Ops revenue amount (may differ from official)
+
+  - name: gold_revenue_bridge
+    description: |
+      Gold Report: Revenue Bridge Analysis
+
+      公式売上と施策売上の差分分析レポート
+
+      **Purpose**:
+      - 公式 vs 施策の差額要因分析
+      - Policy間の比較
+      - 変更影響シミュレーション
+
+      **Grain**: One row per day (JST)
+
+    columns:
+      - name: report_date
+        description: Report date (JST)
+        tests:
+          - not_null
+          - unique
+
+      - name: revenue_official
+        description: Official revenue amount
+
+      - name: revenue_ops
+        description: Ops revenue amount
+
+      - name: bridge_difference
+        description: Difference between official and ops (ops - official)
+
+      - name: bridge_pct
+        description: Percentage difference ((ops - official) / official * 100)

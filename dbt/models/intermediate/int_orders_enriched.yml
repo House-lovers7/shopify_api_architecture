@@ -1,0 +1,120 @@
+version: 2
+
+models:
+  - name: int_orders_enriched
+    description: |
+      Intermediate model: Orders with business rules applied.
+
+      **Business Rules Applied**:
+      - SR01: Net sales calculation
+      - SR04: Cancellation flag
+      - SR07: Confirmation status
+
+      **Grain**: One row per order
+
+    columns:
+      - name: shopify_order_id
+        description: Shopify Order ID (legacy numeric ID)
+        tests:
+          - not_null
+          - unique
+
+      - name: shopify_order_gid
+        description: Shopify GraphQL Global ID
+
+      - name: order_name
+        description: Order name/number (e.g., "#1001")
+
+      - name: created_at_utc
+        description: Order creation timestamp (UTC)
+        tests:
+          - not_null
+
+      - name: created_at_jst
+        description: Order creation timestamp (JST)
+
+      - name: order_date_jst
+        description: Order date (JST, DATE type)
+
+      - name: order_month_jst
+        description: First day of order month (JST)
+
+      - name: order_week_jst
+        description: First day of order week (JST)
+
+      - name: order_hour_jst
+        description: Hour of order (0-23, JST)
+
+      - name: order_day_of_week
+        description: Day of week (1=Sunday, 7=Saturday)
+
+      - name: display_financial_status
+        description: |
+          Financial status of the order.
+          Values: AUTHORIZED, PAID, PARTIALLY_PAID, PENDING, REFUNDED, PARTIALLY_REFUNDED, VOIDED
+
+      - name: display_fulfillment_status
+        description: |
+          Fulfillment status of the order.
+          Values: FULFILLED, UNFULFILLED, PARTIALLY_FULFILLED, IN_PROGRESS
+
+      - name: is_cancelled
+        description: |
+          True if order is cancelled (SR04).
+          Calculation: cancelled_at_utc IS NOT NULL
+
+      - name: is_confirmed
+        description: |
+          True if order is confirmed (SR07).
+          Based on financial status, fulfillment status, and age.
+
+      - name: gross_sales_amount
+        description: Gross sales amount (original total_price)
+
+      - name: current_total_price
+        description: Current total price (after refunds)
+
+      - name: current_subtotal_price
+        description: Current subtotal (product total, no tax/shipping)
+
+      - name: discount_amount
+        description: Total discount amount applied
+
+      - name: tax_amount
+        description: Total tax amount
+
+      - name: shipping_amount
+        description: Shipping amount
+
+      - name: net_product_sales
+        description: |
+          Net product sales (SR01).
+          Calculation: current_total_price - shipping
+
+      - name: net_total_sales
+        description: |
+          Net total sales including shipping (SR01).
+          Calculation: current_total_price
+
+      - name: discount_code
+        description: Primary discount code applied
+
+      - name: discount_code_count
+        description: Number of discount codes applied
+
+      - name: customer_gid
+        description: Customer GraphQL ID (FK)
+
+      - name: customer_email
+        description: Customer email address
+
+      - name: is_marketing_excluded
+        description: |
+          True if customer should be excluded from marketing (SR09).
+          Based on email_marketing_state and customer tags.
+
+      - name: _loaded_at
+        description: Timestamp when data was loaded
+
+      - name: _source
+        description: Data source identifier

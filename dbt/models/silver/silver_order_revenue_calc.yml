@@ -1,0 +1,98 @@
+version: 2
+
+models:
+  - name: silver_order_revenue_calc
+    description: |
+      Silver Fact Table: Order Revenue by Policy
+
+      Pre-calculates revenue for each order × policy combination.
+
+      **Purpose**:
+      - Fast aggregation for official/ops revenue reports
+      - Bridge analysis between different policy definitions
+      - Policy version tracking for audit trail
+
+      **Grain**: One row per order per policy
+
+    columns:
+      - name: order_key
+        description: Order surrogate key (FK to silver_fact_orders)
+        tests:
+          - not_null
+          - relationships:
+              to: ref('silver_fact_orders')
+              field: order_key
+
+      - name: shopify_order_id
+        description: Shopify Order ID
+
+      - name: order_name
+        description: Order name/number
+
+      - name: policy_id
+        description: Revenue policy ID (FK to silver_revenue_policies)
+        tests:
+          - not_null
+          - relationships:
+              to: ref('silver_revenue_policies')
+              field: policy_id
+
+      - name: policy_name
+        description: Policy name
+
+      - name: policy_type
+        description: Policy type (official/ops)
+
+      - name: policy_version_label
+        description: Policy version label (e.g., "公式売上@v1")
+
+      - name: revenue_date
+        description: |
+          Date for revenue recognition.
+          Based on policy's date_basis setting (order_date or ship_date).
+
+      - name: product_sales_tax_incl
+        description: Product sales including tax (original amount)
+
+      - name: product_sales_tax_excl
+        description: Product sales excluding tax (original amount)
+
+      - name: shipping_revenue
+        description: Shipping revenue (original amount)
+
+      - name: discount_amount
+        description: Discount amount (original amount)
+
+      - name: refund_product
+        description: Product refund amount
+
+      - name: refund_shipping
+        description: Shipping refund amount
+
+      - name: tax_amount
+        description: Tax amount
+
+      - name: calculated_revenue
+        description: |
+          Revenue calculated according to policy rules.
+          Applies tax_handling, shipping_handling, discount_handling, refund_handling.
+
+      - name: is_included
+        description: |
+          Whether this order is included in revenue calculation.
+          Based on policy's cancel_handling setting.
+
+      - name: is_cancelled
+        description: Order cancellation flag
+
+      - name: is_confirmed
+        description: Order confirmation flag
+
+      - name: dw_updated_at
+        description: Data warehouse update timestamp
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - order_key
+            - policy_id
