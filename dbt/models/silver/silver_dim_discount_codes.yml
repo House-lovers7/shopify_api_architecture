@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: silver_dim_discount_codes
+    description: |
+      Dimension table for discount codes and automatic discounts.
+      Aggregated from order discount applications.
+      Implements SR02: Coupon/Discount tracking.
+
+    config:
+      tags: ['silver', 'dimension', 'discounts', 'sr02']
+
+    columns:
+      - name: discount_key
+        description: Surrogate key for the discount
+        data_tests:
+          - unique
+          - not_null
+
+      - name: discount_identifier
+        description: |
+          Unique identifier for the discount.
+          Either discount_code or discount_title.
+        data_tests:
+          - not_null
+
+      - name: discount_code
+        description: Discount code (for code-type discounts)
+
+      - name: discount_title
+        description: Discount title (for automatic/manual discounts)
+
+      - name: discount_type
+        description: |
+          Type of discount:
+          - code: User-entered discount code
+          - automatic: Automatically applied discount
+          - manual: Manually applied by staff
+
+      - name: allocation_method
+        description: |
+          How discount is allocated:
+          - ACROSS: Split across line items
+          - EACH: Applied to each qualifying item
+          - ONE: Applied to single item
+
+      - name: target_type
+        description: |
+          What the discount targets:
+          - LINE_ITEM: Product line items
+          - SHIPPING_LINE: Shipping costs
+
+      - name: is_percentage_discount
+        description: TRUE if discount is percentage-based
+
+      - name: discount_percentage
+        description: Percentage value (if percentage-based)
+
+      - name: order_count
+        description: Number of orders using this discount
+
+      - name: total_discount_given
+        description: Total discount amount given
+
+      - name: activity_status
+        description: |
+          Current activity status:
+          - active: Used in last 30 days
+          - inactive: Used 31-90 days ago
+          - dormant: Not used in 90+ days

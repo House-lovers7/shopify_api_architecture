@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: stg_shopify_products
+    description: |
+      Staging model for Shopify products.
+      Extracts and flattens product data from Bronze layer.
+      Implements SR08: Brand/Product master data.
+
+    config:
+      tags: ['staging', 'shopify', 'products', 'sr08']
+
+    columns:
+      - name: shopify_product_id
+        description: Shopify product ID (numeric)
+        data_tests:
+          - unique
+          - not_null
+
+      - name: product_gid
+        description: Shopify GraphQL ID (gid://shopify/Product/xxx)
+
+      - name: product_title
+        description: Product title
+
+      - name: product_handle
+        description: URL-friendly product handle (slug)
+
+      - name: product_status
+        description: |
+          Product status:
+          - ACTIVE: Available for sale
+          - ARCHIVED: Not available
+          - DRAFT: Not published
+
+      - name: product_type
+        description: Product type/category
+
+      - name: vendor
+        description: Vendor name from product settings
+
+      - name: brand_from_metafield
+        description: Brand extracted from metafields (if configured)
+
+      - name: brand
+        description: |
+          Final brand value.
+          Priority: brand_from_metafield > vendor
+
+      - name: tags_array
+        description: Array of product tags
+
+      - name: tags_string
+        description: Comma-separated tag list
+
+      - name: variant_count
+        description: Number of variants for this product
+
+      - name: min_price
+        description: Minimum variant price
+
+      - name: max_price
+        description: Maximum variant price
+
+      - name: total_inventory
+        description: Sum of inventory across all variants
+
+      - name: sku_list
+        description: Comma-separated list of variant SKUs

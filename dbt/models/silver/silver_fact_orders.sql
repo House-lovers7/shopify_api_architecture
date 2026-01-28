@@ -23,6 +23,24 @@ WITH enriched_orders AS (
     SELECT * FROM {{ ref('int_orders_enriched') }}
 ),
 
+-- SR05: Aggregate refund data from silver_fact_refunds
+order_refund_summary AS (
+    SELECT
+        shopify_order_id,
+        COUNT(*) AS refund_count,
+        SUM(total_refunded_amount) AS total_refunded_amount,
+        SUM(refund_product_amount) AS refund_product_total,
+        SUM(refund_shipping_amount) AS refund_shipping_total,
+        SUM(return_amount) AS return_total,
+        SUM(cancellation_amount) AS cancellation_total,
+        MIN(refund_created_at) AS first_refund_at,
+        MAX(refund_created_at) AS last_refund_at,
+        MAX(has_returns) AS has_any_returns,
+        MAX(has_cancellations) AS has_any_cancellations
+    FROM {{ ref('silver_fact_refunds') }}
+    GROUP BY shopify_order_id
+),
+
 -- Aggregate subscription info from line items
 line_item_subscription_agg AS (
     SELECT
@@ -94,10 +112,17 @@ final AS (
         eo.current_subtotal_price AS product_sales_tax_excl,
         eo.shipping_amount AS shipping_revenue,
 
-        -- Refund summary (calculated from refunds array)
-        COALESCE(eo.gross_sales_amount - eo.current_total_price, 0) AS refunded_amount,
-        COALESCE(eo.gross_sales_amount - eo.current_total_price, 0) AS refund_product,
-        0 AS refund_shipping,
+        -- SR05: Refund summary (from silver_fact_refunds - real data)
+        COALESCE(rf.total_refunded_amount, 0) AS refunded_amount,
+        COALESCE(rf.refund_product_total, 0) AS refund_product,
+        COALESCE(rf.refund_shipping_total, 0) AS refund_shipping,
+        COALESCE(rf.return_total, 0) AS refund_return_amount,
+        COALESCE(rf.cancellation_total, 0) AS refund_cancellation_amount,
+        COALESCE(rf.refund_count, 0) AS refund_count,
+        rf.first_refund_at,
+        rf.last_refund_at,
+        COALESCE(rf.has_any_returns, FALSE) AS has_returns,
+        COALESCE(rf.has_any_cancellations, FALSE) AS has_cancellations,
 
         -- Discount info
         eo.discount_code,
@@ -142,6 +167,7 @@ final AS (
         CURRENT_TIMESTAMP() AS dw_updated_at
 
     FROM enriched_orders eo
+    LEFT JOIN order_refund_summary rf ON eo.shopify_order_id = rf.shopify_order_id
     LEFT JOIN line_item_subscription_agg sub ON eo.shopify_order_id = sub.shopify_order_id
 )
 

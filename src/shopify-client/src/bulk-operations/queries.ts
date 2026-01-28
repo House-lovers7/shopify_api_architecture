@@ -31,6 +31,7 @@ export const ORDERS_BULK_QUERY = `
 
         # SR03: Shipping
         currentShippingPriceSet { shopMoney { amount currencyCode } }
+        totalShippingPriceSet { shopMoney { amount currencyCode } }
         shippingLines(first: 10) {
           edges {
             node {
@@ -137,6 +138,7 @@ export const ORDERS_BULK_QUERY = `
         }
 
         # Transactions (SR03: payment fees)
+        paymentGatewayNames
         transactions(first: 20) {
           id
           kind

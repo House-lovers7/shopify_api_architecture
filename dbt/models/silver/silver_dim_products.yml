@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: silver_dim_products
+    description: |
+      Dimension table for products.
+      Implements SR08: Brand/Product master data.
+
+    config:
+      tags: ['silver', 'dimension', 'products', 'sr08']
+
+    columns:
+      - name: product_key
+        description: Surrogate key for the product
+        data_tests:
+          - unique
+          - not_null
+
+      - name: shopify_product_id
+        description: Shopify product ID (numeric)
+        data_tests:
+          - unique
+          - not_null
+
+      - name: product_gid
+        description: Shopify GraphQL ID
+
+      - name: product_title
+        description: Product title
+        data_tests:
+          - not_null
+
+      - name: product_status
+        description: Product status (ACTIVE, ARCHIVED, DRAFT)
+        data_tests:
+          - accepted_values:
+              values: ['ACTIVE', 'ARCHIVED', 'DRAFT']
+
+      - name: vendor
+        description: Vendor name from Shopify
+
+      - name: brand
+        description: |
+          Final brand name.
+          Derived from metafield or vendor.
+
+      - name: category_level_1
+        description: Top-level category (from product_type)
+
+      - name: is_active
+        description: TRUE if product status is ACTIVE
+
+      - name: is_in_stock
+        description: TRUE if total_inventory > 0
+
+  - name: silver_dim_vendors
+    description: |
+      Dimension table for vendors/brands.
+      Aggregated from product data.
+      Implements SR08: Brand/Vendor master data.
+
+    config:
+      tags: ['silver', 'dimension', 'vendors', 'sr08']
+
+    columns:
+      - name: vendor_key
+        description: Surrogate key for the vendor
+        data_tests:
+          - unique
+          - not_null
+
+      - name: vendor_name
+        description: Vendor name (business key)
+        data_tests:
+          - not_null
+
+      - name: brand_name
+        description: Brand name (may differ from vendor)
+
+      - name: vendor_status
+        description: |
+          Vendor status:
+          - active: Has active products
+          - draft_only: Only has draft products
+          - inactive: No active/draft products
+
+      - name: total_product_count
+        description: Total number of products for this vendor
+
+      - name: active_product_count
+        description: Number of active products

@@ -1,0 +1,67 @@
+version: 2
+
+models:
+  - name: silver_fact_refunds
+    description: |
+      Fact table for refunds at the individual refund level.
+      Implements SR05: Refund tracking with product/shipping breakdown.
+
+    config:
+      tags: ['silver', 'fact', 'refunds', 'sr05']
+
+    columns:
+      - name: refund_key
+        description: Surrogate key for the refund
+        data_tests:
+          - unique
+          - not_null
+
+      - name: refund_id
+        description: Shopify refund ID (numeric)
+        data_tests:
+          - not_null
+
+      - name: refund_gid
+        description: Shopify refund Global ID
+
+      - name: shopify_order_id
+        description: Parent order ID
+        data_tests:
+          - not_null
+
+      - name: total_refunded_amount
+        description: Total amount refunded (from Shopify)
+
+      - name: refund_product_amount
+        description: Sum of product refunds from refundLineItems
+
+      - name: refund_shipping_amount
+        description: Sum of shipping refunds from refundShippingLines
+
+      - name: amount_discrepancy
+        description: |
+          Difference between total_refunded_amount and (product + shipping).
+          Should be near zero for valid data.
+
+      - name: is_amount_valid
+        description: TRUE if amount_discrepancy < 0.01
+
+      - name: refund_type
+        description: |
+          Classification of refund:
+          - product_only: Only product refunds
+          - shipping_only: Only shipping refunds
+          - product_and_shipping: Both types
+          - adjustment: Other adjustments
+
+      - name: return_amount
+        description: Amount from items with restockType=RETURN
+
+      - name: cancellation_amount
+        description: Amount from items with restockType=CANCEL
+
+      - name: has_returns
+        description: TRUE if any line items have restockType=RETURN
+
+      - name: has_cancellations
+        description: TRUE if any line items have restockType=CANCEL
