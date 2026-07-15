@@ -130,3 +130,17 @@ dbt test                   # テスト実行
 - [実装計画書](./docs/implementation_plan.md)
 - [Shopify GraphQL Admin API](https://shopify.dev/docs/api/admin-graphql)
 - [dbt Documentation](https://docs.getdbt.com)
+
+<!-- BEGIN GENERATED ENGINEERING HANDBOOK -->
+## Engineering handbook
+
+- [Start here](./docs/engineering/README.md)
+- [Architecture / system diagram](./docs/engineering/02_architecture.md)
+- [API](./docs/engineering/04_api.md) / [Data model](./docs/engineering/05_data_model.md) / [Screens](./docs/engineering/06_screen_design.md)
+- Detected check: `npm run dev  # ts-node src/index.ts`, `npm run build  # tsc`, `npm run lint  # eslint src/**/*.ts`, `npm run test  # jest`
+- Snapshot: API 0 / entity 0 / screen 0 / test files 97
+- Data sources: persistent schema未検出
+- Handoff gaps: 1 P0/P1 items — [details](./docs/engineering/00_one_pager.md#引継ぎ時の未解決ギャップ)
+
+> Generated from the current checkout. Existing ADR/schema/runbook remains authoritative; production state is not asserted.
+<!-- END GENERATED ENGINEERING HANDBOOK -->
